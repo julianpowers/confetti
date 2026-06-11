@@ -1,0 +1,1838 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Confetti Particle Generator</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
+
+    :root {
+      --bg: #09090b;
+      --panel: #111113;
+      --panel-2: #1a1a1f;
+      --text: #fafafa;
+      --muted: #71717a;
+      --muted-2: #a1a1aa;
+      --line: rgba(255,255,255,.09);
+      --line-2: rgba(255,255,255,.14);
+      --accent: #7c3aed;
+      --accent-glow: rgba(124,58,237,.35);
+      --accent-soft: rgba(124,58,237,.12);
+      --green: #22c55e;
+      --green-soft: rgba(34,197,94,.12);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245,158,11,.1);
+      --red: #ef4444;
+      --radius: 14px;
+      --radius-sm: 9px;
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      color: var(--text);
+      background: #09090b;
+      overflow: hidden;
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    /* ── hero ── */
+    .app {
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 32px;
+    }
+
+    .hero {
+      max-width: 680px;
+      width: 100%;
+      padding: 48px 44px;
+      border: 1px solid var(--line-2);
+      border-radius: 24px;
+      background: rgba(9,9,11,.8);
+      backdrop-filter: blur(20px);
+      text-align: center;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 20px;
+      padding: 6px 13px;
+      border: 1px solid rgba(124,58,237,.3);
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #a78bfa;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .dot {
+      width: 6px; height: 6px;
+      background: #7c3aed;
+      border-radius: 50%;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%,100% { opacity: 1; transform: scale(1); }
+      50% { opacity: .45; transform: scale(.75); }
+    }
+
+    h1 {
+      font-size: clamp(38px, 7vw, 76px);
+      font-weight: 700;
+      line-height: .9;
+      letter-spacing: -.055em;
+      margin-bottom: 16px;
+    }
+
+    h1 span {
+      background: linear-gradient(135deg, #a78bfa 0%, #7c3aed 50%, #22c55e 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-desc {
+      color: var(--muted-2);
+      font-size: 16px;
+      line-height: 1.6;
+      margin-bottom: 30px;
+      max-width: 520px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .cta-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    button { font: inherit; cursor: pointer; border: 0; }
+
+    .btn {
+      padding: 13px 22px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 14px;
+      transition: transform .14s, filter .14s, box-shadow .14s;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 0 0 0 var(--accent-glow);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 28px var(--accent-glow);
+      filter: brightness(1.1);
+    }
+
+    .btn-ghost {
+      background: rgba(255,255,255,.06);
+      color: var(--muted-2);
+      border: 1px solid var(--line-2);
+    }
+
+    .btn-ghost:hover { background: rgba(255,255,255,.1); color: var(--text); }
+
+    .btn:active { transform: translateY(0) scale(.97); }
+
+    /* ── open button ── */
+    .open-btn {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      background: rgba(9,9,11,.85);
+      border: 1px solid var(--line-2);
+      border-radius: 999px;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      backdrop-filter: blur(12px);
+      transition: background .14s, border-color .14s;
+    }
+
+    .open-btn:hover { background: rgba(30,30,35,.95); border-color: rgba(255,255,255,.22); }
+
+    .open-btn svg { flex-shrink: 0; }
+
+    /* ── drawer ── */
+    .drawer {
+      position: fixed;
+      top: 0; right: 0; bottom: 0;
+      z-index: 30;
+      width: min(400px, 100vw);
+      background: rgba(9,9,11,.97);
+      border-left: 1px solid var(--line-2);
+      backdrop-filter: blur(24px);
+      display: flex;
+      flex-direction: column;
+      transform: translateX(0);
+      transition: transform .22s cubic-bezier(.4,0,.2,1);
+    }
+
+    .drawer.closed { transform: translateX(100%); }
+
+    .drawer-header {
+      padding: 20px 20px 14px;
+      border-bottom: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+
+    .drawer-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .drawer-header h2 {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -.02em;
+    }
+
+    .close-btn {
+      width: 30px; height: 30px;
+      display: grid;
+      place-items: center;
+      background: rgba(255,255,255,.06);
+      border-radius: 7px;
+      color: var(--muted-2);
+      font-size: 18px;
+      font-weight: 400;
+      line-height: 1;
+      transition: background .12s, color .12s;
+    }
+
+    .close-btn:hover { background: rgba(255,255,255,.12); color: var(--text); }
+
+    .drawer-subtitle {
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 12px;
+    }
+
+    /* ── token counter ── */
+    .token-panel {
+      background: rgba(124,58,237,.07);
+      border: 1px solid rgba(124,58,237,.22);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      margin-top: 4px;
+    }
+
+    .token-panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .token-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      color: #a78bfa;
+    }
+
+    .token-label svg { flex-shrink: 0; }
+
+    .token-refresh {
+      background: none;
+      color: var(--muted);
+      font-size: 11px;
+      padding: 3px 7px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      transition: color .12s, border-color .12s;
+    }
+
+    .token-refresh:hover { color: var(--text); border-color: var(--line-2); }
+
+    .token-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .token-item {
+      background: rgba(255,255,255,.03);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .token-item-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+
+    .token-item-value {
+      font-family: 'Space Mono', monospace;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -.03em;
+      line-height: 1;
+    }
+
+    .token-item-value.input-color { color: #38bdf8; }
+    .token-item-value.output-color { color: #a78bfa; }
+    .token-item-value.total-color { color: #f8fafc; }
+
+    .token-bar-row {
+      margin-top: 8px;
+    }
+
+    .token-bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .token-bar-track {
+      height: 4px;
+      background: rgba(255,255,255,.06);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .token-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #7c3aed, #a78bfa);
+      border-radius: 99px;
+      transition: width .5s cubic-bezier(.4,0,.2,1);
+    }
+
+    .token-cost {
+      margin-top: 7px;
+      font-size: 11px;
+      color: var(--muted);
+      text-align: right;
+      font-family: 'Space Mono', monospace;
+    }
+
+    .token-cost span { color: var(--green); font-weight: 700; }
+
+    .token-mode-divider {
+      height: 1px;
+      background: rgba(124,58,237,.18);
+      margin: 10px 0 9px;
+    }
+
+    .token-mode-header {
+      margin-bottom: 7px;
+    }
+
+    .token-mode-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+
+    .token-mode-item {
+      background: rgba(34,197,94,.05);
+      border: 1px solid rgba(34,197,94,.14);
+      border-radius: 7px;
+      padding: 7px 8px;
+    }
+
+    .token-mode-item-label {
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+
+    .token-mode-item-value {
+      font-family: 'Space Mono', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      color: #86efac;
+      line-height: 1;
+    }
+
+    .token-mode-note {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 6px;
+      line-height: 1.4;
+    }
+
+    .token-mode-note em {
+      font-style: normal;
+      color: #86efac;
+    }
+
+    .token-loading {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--muted);
+      padding: 4px 0;
+    }
+
+    .spin {
+      width: 12px; height: 12px;
+      border: 1.5px solid rgba(124,58,237,.3);
+      border-top-color: #7c3aed;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── preset strip ── */
+    .preset-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .preset {
+      background: rgba(255,255,255,.04);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 9px 10px;
+      color: var(--muted-2);
+      font-size: 12px;
+      font-weight: 600;
+      text-align: left;
+      transition: background .12s, border-color .12s, color .12s;
+    }
+
+    .preset:hover {
+      background: rgba(255,255,255,.08);
+      border-color: var(--line-2);
+      color: var(--text);
+    }
+
+    /* ── drawer body ── */
+    .drawer-body {
+      overflow-y: auto;
+      overflow-x: hidden;
+      flex: 1;
+      padding: 14px 16px 24px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255,255,255,.1) transparent;
+    }
+
+    fieldset {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+      background: rgba(255,255,255,.02);
+    }
+
+    legend {
+      padding: 0 7px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--muted-2);
+    }
+
+    .field {
+      margin-bottom: 11px;
+    }
+
+    .field:last-child { margin-bottom: 0; }
+
+    label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: #d4d4d8;
+      margin-bottom: 5px;
+    }
+
+    .val {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      height: 4px;
+    }
+
+    select, input[type="number"], textarea, input[type="text"] {
+      width: 100%;
+      background: rgba(0,0,0,.5);
+      border: 1px solid var(--line-2);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
+      padding: 8px 11px;
+      outline: none;
+      transition: border-color .12s;
+    }
+
+    select:focus, input:focus, textarea:focus { border-color: rgba(124,58,237,.5); }
+
+    textarea { min-height: 64px; resize: vertical; line-height: 1.4; font-size: 12px; }
+
+    input[type="checkbox"] {
+      width: 16px; height: 16px;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .check-row:first-child { border-top: 0; padding-top: 0; }
+
+    .check-row label {
+      margin-bottom: 0;
+      font-size: 12px;
+      color: var(--muted-2);
+    }
+
+    /* ── statbar ── */
+    .statbar {
+      position: fixed;
+      left: 18px;
+      bottom: 18px;
+      z-index: 40;
+      display: flex;
+      gap: 7px;
+    }
+
+    .stat-pill {
+      padding: 7px 12px;
+      border: 1px solid var(--line-2);
+      border-radius: 999px;
+      background: rgba(9,9,11,.82);
+      color: var(--muted-2);
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      backdrop-filter: blur(8px);
+    }
+
+    .stat-pill em {
+      font-style: normal;
+      color: var(--text);
+    }
+
+    /* ── origin marker ── */
+    .origin-marker {
+      position: fixed;
+      z-index: 4;
+      width: 14px; height: 14px;
+      margin: -7px 0 0 -7px;
+      border: 2px solid rgba(255,255,255,.7);
+      border-radius: 50%;
+      box-shadow: 0 0 0 6px rgba(255,255,255,.07), 0 0 16px rgba(124,58,237,.4);
+      pointer-events: none;
+    }
+
+    /* ── export ── */
+    .drawer-action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-top: 8px;
+    }
+
+    .export-btn {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      width: 100%;
+      padding: 9px 13px;
+      background: rgba(34,197,94,.08);
+      border: 1px solid rgba(34,197,94,.22);
+      border-radius: var(--radius-sm);
+      color: #86efac;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: left;
+      transition: background .12s, border-color .12s, color .12s;
+      cursor: pointer;
+    }
+
+    .export-btn:hover {
+      background: rgba(34,197,94,.14);
+      border-color: rgba(34,197,94,.38);
+      color: #bbf7d0;
+    }
+
+    .export-btn:active { transform: scale(.98); }
+
+    .export-btn svg { flex-shrink: 0; }
+
+    .save-preset-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      width: 100%;
+      padding: 9px 13px;
+      background: rgba(124,58,237,.1);
+      border: 1px solid rgba(124,58,237,.28);
+      border-radius: var(--radius-sm);
+      color: #a78bfa;
+      font-size: 12px;
+      font-weight: 700;
+      transition: background .12s, border-color .12s, color .12s;
+      cursor: pointer;
+    }
+
+    .save-preset-btn:hover {
+      background: rgba(124,58,237,.18);
+      border-color: rgba(124,58,237,.45);
+      color: #c4b5fd;
+    }
+
+    .save-preset-btn:active { transform: scale(.98); }
+    .save-preset-btn svg { flex-shrink: 0; }
+
+    /* ── save preset modal ── */
+    .save-preset-field { margin-bottom: 14px; }
+
+    .save-preset-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #d4d4d8;
+      margin-bottom: 6px;
+      justify-content: flex-start;
+    }
+
+    .save-preset-input {
+      width: 100%;
+      background: rgba(0,0,0,.5);
+      border: 1px solid var(--line-2);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font: inherit;
+      font-size: 14px;
+      padding: 10px 13px;
+      outline: none;
+      transition: border-color .12s, box-shadow .12s;
+    }
+
+    .save-preset-input:focus {
+      border-color: rgba(124,58,237,.6);
+      box-shadow: 0 0 0 3px rgba(124,58,237,.12);
+    }
+
+    .save-preset-input.error {
+      border-color: rgba(239,68,68,.6);
+    }
+
+    .save-preset-hint {
+      font-size: 11px;
+      color: var(--red);
+      margin-top: 5px;
+      min-height: 16px;
+    }
+
+    .save-preset-preview {
+      background: rgba(255,255,255,.03);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 10px 13px;
+    }
+
+    .save-preset-preview-title {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 7px;
+    }
+
+    .save-preset-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .save-preset-chip {
+      padding: 3px 8px;
+      background: rgba(124,58,237,.1);
+      border: 1px solid rgba(124,58,237,.2);
+      border-radius: 999px;
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      color: #c4b5fd;
+    }
+
+    /* ── user preset badge ── */
+    .preset.user-preset {
+      background: rgba(124,58,237,.07);
+      border-color: rgba(124,58,237,.22);
+      color: #c4b5fd;
+      position: relative;
+    }
+
+    .preset.user-preset:hover {
+      background: rgba(124,58,237,.14);
+      border-color: rgba(124,58,237,.38);
+      color: #e9d5ff;
+    }
+
+    .preset-delete {
+      position: absolute;
+      top: 3px; right: 4px;
+      font-size: 10px;
+      color: rgba(196,181,253,.4);
+      line-height: 1;
+      transition: color .12s;
+    }
+
+    .preset.user-preset:hover .preset-delete { color: rgba(196,181,253,.85); }
+
+    .export-mode-badge {
+      margin-left: auto;
+      padding: 2px 8px;
+      background: rgba(34,197,94,.15);
+      border: 1px solid rgba(34,197,94,.25);
+      border-radius: 999px;
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      color: #4ade80;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+    }
+
+    .export-toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(12px);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      background: rgba(9,9,11,.95);
+      border: 1px solid rgba(34,197,94,.35);
+      border-radius: 999px;
+      color: #bbf7d0;
+      font-size: 12px;
+      font-weight: 600;
+      backdrop-filter: blur(12px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s, transform .2s;
+    }
+
+    .export-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 760px) {
+      .hero { padding: 30px 22px; }
+      .statbar { display: none; }
+    }
+    /* ── modal ── */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(0,0,0,.7);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .18s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 560px;
+      background: #111113;
+      border: 1px solid var(--line-2);
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      max-height: 80vh;
+      transform: translateY(12px) scale(.97);
+      transition: transform .18s ease;
+      box-shadow: 0 32px 80px rgba(0,0,0,.6);
+    }
+
+    .modal-backdrop.open .modal {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+
+    .modal-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 5px;
+    }
+
+    .modal-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -.02em;
+      color: var(--text);
+    }
+
+    .modal-title span {
+      color: #a78bfa;
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+    }
+
+    .modal-close {
+      width: 28px; height: 28px;
+      display: grid;
+      place-items: center;
+      background: rgba(255,255,255,.06);
+      border: none;
+      border-radius: 7px;
+      color: var(--muted-2);
+      font-size: 16px;
+      cursor: pointer;
+      transition: background .12s, color .12s;
+    }
+
+    .modal-close:hover { background: rgba(255,255,255,.12); color: var(--text); }
+
+    .modal-subtitle {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .modal-body {
+      overflow-y: auto;
+      flex: 1;
+      padding: 16px 20px;
+    }
+
+    .modal-code {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      line-height: 1.65;
+      color: #e2e8f0;
+      white-space: pre;
+      margin: 0;
+    }
+
+    /* JSON syntax highlighting */
+    .modal-code .json-key    { color: #7dd3fc; }
+    .modal-code .json-str    { color: #86efac; }
+    .modal-code .json-num    { color: #fbbf24; }
+    .modal-code .json-bool   { color: #f472b6; }
+    .modal-code .json-null   { color: #94a3b8; }
+    .modal-code .json-punct  { color: #64748b; }
+
+    .modal-footer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      flex-shrink: 0;
+    }
+
+    .modal-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+      transition: filter .12s, transform .1s;
+    }
+
+    .modal-btn:hover { filter: brightness(1.1); }
+    .modal-btn:active { transform: scale(.97); }
+
+    .modal-btn-ghost {
+      background: rgba(255,255,255,.07);
+      border: 1px solid var(--line-2);
+      color: var(--muted-2);
+    }
+
+    .modal-btn-ghost:hover { color: var(--text); }
+
+    .modal-btn-primary {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 4px 18px rgba(124,58,237,.3);
+    }
+
+    .copy-toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      z-index: 300;
+      padding: 9px 18px;
+      background: rgba(9,9,11,.95);
+      border: 1px solid rgba(34,197,94,.35);
+      border-radius: 999px;
+      color: #86efac;
+      font-size: 12px;
+      font-weight: 700;
+      backdrop-filter: blur(12px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .18s, transform .18s;
+    }
+
+    .copy-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+  </style>
+</head>
+<body>
+  <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+  <div class="origin-marker" id="originMarker"></div>
+
+  <button class="open-btn" id="drawerToggle" aria-expanded="true" aria-controls="settingsDrawer">
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+      <rect x="1" y="2" width="12" height="1.5" rx=".75" fill="currentColor"/>
+      <rect x="1" y="6.25" width="8" height="1.5" rx=".75" fill="currentColor"/>
+      <rect x="1" y="10.5" width="10" height="1.5" rx=".75" fill="currentColor"/>
+    </svg>
+    Variables
+  </button>
+
+  <main class="app">
+    <section class="hero">
+      <div class="eyebrow"><span class="dot"></span>Particle Generator</div>
+      <h1><span>Confetti</span><br>Prototype</h1>
+      <p class="hero-desc">Tune emitter behavior, motion, appearance, rotation, and lifecycle from the side panel. Burst, rain, cannon, and edge modes supported.</p>
+      <div class="cta-row">
+        <button class="btn btn-primary" id="triggerBtn">Fire confetti</button>
+        <button class="btn btn-ghost" id="clearBtn">Clear particles</button>
+      </div>
+    </section>
+  </main>
+
+  <aside class="drawer" id="settingsDrawer">
+    <div class="drawer-header">
+      <div class="drawer-title-row">
+        <h2>Confetti variables</h2>
+        <button class="close-btn" id="closeDrawer" aria-label="Close">&#x2715;</button>
+      </div>
+      <p class="drawer-subtitle">Adjust settings, then fire the emitter.</p>
+
+
+
+      <div class="preset-row" id="presetRow">
+        <button class="preset" data-preset="success">✦ Button success</button>
+        <button class="preset" data-preset="achievement">🏆 Achievement</button>
+        <button class="preset" data-preset="rain">🌧 Full rain</button>
+        <button class="preset" data-preset="subtle">✧ Subtle delight</button>
+      </div>
+
+      <div class="drawer-action-row">
+        <button class="export-btn" id="exportBtn">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+            <path d="M6.5 1v7M3.5 5.5l3 3 3-3M1.5 9.5v1a1 1 0 001 1h8a1 1 0 001-1v-1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Export
+          <span class="export-mode-badge" id="exportModeBadge">burst</span>
+        </button>
+        <button class="save-preset-btn" id="savePresetBtn">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+            <path d="M6.5 2v9M2 6.5h9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+          Save preset
+        </button>
+      </div>
+    </div>
+
+
+
+    <div class="drawer-body">
+      <fieldset>
+        <legend>Emitter</legend>
+        <div class="field">
+          <label for="emissionMode">Emission mode</label>
+          <select id="emissionMode">
+            <option value="burst">Point burst</option>
+            <option value="cannon">Directional cannon</option>
+            <option value="rain">Top rain</option>
+            <option value="edges">Side cannons</option>
+          </select>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label for="originX">Origin X <span class="val" data-val="originX"></span></label><input id="originX" type="range" min="0" max="100" value="50"></div>
+          <div class="field"><label for="originY">Origin Y <span class="val" data-val="originY"></span></label><input id="originY" type="range" min="0" max="100" value="56"></div>
+        </div>
+        <div class="field"><label for="particleCount">Particle count <span class="val" data-val="particleCount"></span></label><input id="particleCount" type="range" min="1" max="700" value="180"></div>
+        <div class="field"><label for="duration">Duration ms <span class="val" data-val="duration"></span></label><input id="duration" type="range" min="0" max="5000" step="100" value="0"></div>
+        <div class="grid-2">
+          <div class="field"><label for="spreadAngle">Spread <span class="val" data-val="spreadAngle"></span></label><input id="spreadAngle" type="range" min="5" max="360" value="120"></div>
+          <div class="field"><label for="directionAngle">Direction <span class="val" data-val="directionAngle"></span></label><input id="directionAngle" type="range" min="0" max="360" value="270"></div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Motion</legend>
+        <div class="field"><label for="initialVelocity">Initial velocity <span class="val" data-val="initialVelocity"></span></label><input id="initialVelocity" type="range" min="1" max="40" step=".5" value="16"></div>
+        <div class="field"><label for="velocityVariance">Velocity variance <span class="val" data-val="velocityVariance"></span></label><input id="velocityVariance" type="range" min="0" max="1" step=".05" value=".45"></div>
+        <div class="grid-2">
+          <div class="field"><label for="gravity">Gravity <span class="val" data-val="gravity"></span></label><input id="gravity" type="range" min="0" max="1.2" step=".01" value=".24"></div>
+          <div class="field"><label for="drag">Drag <span class="val" data-val="drag"></span></label><input id="drag" type="range" min="0" max=".08" step=".001" value=".012"></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label for="windX">Wind X <span class="val" data-val="windX"></span></label><input id="windX" type="range" min="-1" max="1" step=".01" value=".05"></div>
+          <div class="field"><label for="turbulence">Turbulence <span class="val" data-val="turbulence"></span></label><input id="turbulence" type="range" min="0" max="2" step=".05" value=".45"></div>
+        </div>
+        <div class="field"><label for="terminalVelocity">Terminal velocity <span class="val" data-val="terminalVelocity"></span></label><input id="terminalVelocity" type="range" min="2" max="32" step=".5" value="14"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Appearance</legend>
+        <div class="field">
+          <label for="shape">Shape</label>
+          <select id="shape">
+            <option value="mixed">Mixed</option>
+            <option value="rect">Rectangle</option>
+            <option value="square">Square</option>
+            <option value="circle">Circle</option>
+            <option value="triangle">Triangle</option>
+            <option value="star">Star</option>
+          </select>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label for="size">Size <span class="val" data-val="size"></span></label><input id="size" type="range" min="3" max="28" step="1" value="10"></div>
+          <div class="field"><label for="sizeVariance">Size var. <span class="val" data-val="sizeVariance"></span></label><input id="sizeVariance" type="range" min="0" max="1" step=".05" value=".45"></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label for="aspectRatio">Aspect ratio <span class="val" data-val="aspectRatio"></span></label><input id="aspectRatio" type="range" min=".3" max="5" step=".1" value="1.8"></div>
+          <div class="field"><label for="opacity">Opacity <span class="val" data-val="opacity"></span></label><input id="opacity" type="range" min=".1" max="1" step=".05" value=".95"></div>
+        </div>
+        <div class="field">
+          <label for="colors">Color palette</label>
+          <textarea id="colors">#f43f5e, #f59e0b, #22c55e, #38bdf8, #a78bfa, #f8fafc</textarea>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Rotation & flutter</legend>
+        <div class="grid-2">
+          <div class="field"><label for="rotationSpeed">Rotation <span class="val" data-val="rotationSpeed"></span></label><input id="rotationSpeed" type="range" min="0" max=".6" step=".01" value=".18"></div>
+          <div class="field"><label for="flipSpeed">Flip speed <span class="val" data-val="flipSpeed"></span></label><input id="flipSpeed" type="range" min="0" max=".8" step=".01" value=".24"></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label for="flutterAmplitude">Flutter amp <span class="val" data-val="flutterAmplitude"></span></label><input id="flutterAmplitude" type="range" min="0" max="20" step="1" value="8"></div>
+          <div class="field"><label for="flutterFrequency">Flutter freq <span class="val" data-val="flutterFrequency"></span></label><input id="flutterFrequency" type="range" min="0" max=".5" step=".01" value=".12"></div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Lifecycle & safety</legend>
+        <div class="grid-2">
+          <div class="field"><label for="lifeSpan">Lifespan ms <span class="val" data-val="lifeSpan"></span></label><input id="lifeSpan" type="range" min="500" max="9000" step="100" value="4200"></div>
+          <div class="field"><label for="fadeOut">Fade out ms <span class="val" data-val="fadeOut"></span></label><input id="fadeOut" type="range" min="0" max="3000" step="100" value="1000"></div>
+        </div>
+        <div class="field"><label for="maxParticles">Max particles <span class="val" data-val="maxParticles"></span></label><input id="maxParticles" type="range" min="50" max="1500" step="50" value="900"></div>
+        <div class="check-row">
+          <label for="reducedMotion">Reduced motion</label>
+          <input id="reducedMotion" type="checkbox">
+        </div>
+        <div class="check-row">
+          <label for="showOrigin">Show origin marker</label>
+          <input id="showOrigin" type="checkbox" checked>
+        </div>
+      </fieldset>
+    </div>
+  </aside>
+
+  <div class="statbar" aria-hidden="true">
+    <div class="stat-pill">Particles: <em id="particleStat">0</em></div>
+    <div class="stat-pill">Mode: <em id="modeStat">burst</em></div>
+  </div>
+
+  <!-- Save Preset Modal -->
+  <div class="modal-backdrop" id="savePresetModal">
+    <div class="modal" style="max-width:400px;">
+      <div class="modal-header">
+        <div class="modal-title-row">
+          <div class="modal-title">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+              <path d="M7 2v10M2 7h10" stroke="#a78bfa" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            Save preset
+          </div>
+          <button class="modal-close" id="savePresetModalClose">&#x2715;</button>
+        </div>
+        <p class="modal-subtitle">Name this configuration to add it to the preset list.</p>
+      </div>
+      <div class="modal-body" style="padding:18px 20px;">
+        <div class="save-preset-field">
+          <label class="save-preset-label" for="presetNameInput">Preset name</label>
+          <input
+            id="presetNameInput"
+            type="text"
+            class="save-preset-input"
+            placeholder="e.g. Party burst, Blue rain…"
+            maxlength="32"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <p class="save-preset-hint" id="savePresetError"></p>
+        </div>
+        <div class="save-preset-preview" id="savePresetPreview"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="modal-btn modal-btn-ghost" id="savePresetCancel">Cancel</button>
+        <button class="modal-btn modal-btn-primary" id="savePresetConfirm">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+            <path d="M2 6.5l3.5 3.5 5.5-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Save preset
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export Modal -->
+  <div class="modal-backdrop" id="exportModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title-row">
+          <div class="modal-title">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+              <path d="M7 1v8M4 6l3 3 3-3M1.5 10.5v1.5a.5.5 0 00.5.5h10a.5.5 0 00.5-.5v-1.5" stroke="#a78bfa" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Export — <span id="modalModeLabel">burst</span> mode
+          </div>
+          <button class="modal-close" id="modalClose">&#x2715;</button>
+        </div>
+        <p class="modal-subtitle" id="modalModeDesc"></p>
+      </div>
+      <div class="modal-body">
+        <pre class="modal-code" id="modalCode"></pre>
+      </div>
+      <div class="modal-footer">
+        <button class="modal-btn modal-btn-ghost" id="modalCopy">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+            <rect x="4.5" y="4.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.3"/>
+            <path d="M4.5 8.5H3a1.5 1.5 0 01-1.5-1.5V3A1.5 1.5 0 013 1.5h4A1.5 1.5 0 018.5 3v1.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+          </svg>
+          Copy JSON
+        </button>
+        <button class="modal-btn modal-btn-primary" id="modalDownload">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+            <path d="M6.5 1v7M3.5 5.5l3 3 3-3M1.5 9.5v1a1 1 0 001 1h8a1 1 0 001-1v-1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Download .txt
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Copy toast -->
+  <div class="copy-toast" id="copyToast">Copied to clipboard</div>
+
+  <script>
+    /* ── controls registry ── */
+    const canvas = document.getElementById('confettiCanvas');
+    const ctx = canvas.getContext('2d');
+    const particles = [];
+    const ctrlIds = [
+      'emissionMode','originX','originY','particleCount','duration','spreadAngle','directionAngle',
+      'initialVelocity','velocityVariance','gravity','drag','windX','turbulence','terminalVelocity',
+      'shape','size','sizeVariance','aspectRatio','opacity','colors','rotationSpeed','flipSpeed',
+      'flutterAmplitude','flutterFrequency','lifeSpan','fadeOut','maxParticles','reducedMotion','showOrigin'
+    ];
+    const controls = {};
+    ctrlIds.forEach(id => controls[id] = document.getElementById(id));
+
+    const valEls = document.querySelectorAll('[data-val]');
+    const originMarker = document.getElementById('originMarker');
+    const particleStat = document.getElementById('particleStat');
+    const modeStat = document.getElementById('modeStat');
+    let emitterTimer = null;
+    let lastTime = performance.now();
+
+    /* ── canvas sizing ── */
+    function resizeCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      updateOriginMarker();
+    }
+
+    /* ── settings ── */
+    function number(id) { return parseFloat(controls[id].value); }
+    function bool(id)   { return controls[id].checked; }
+
+    function getSettings() {
+      return {
+        emissionMode: controls.emissionMode.value,
+        originX: number('originX'), originY: number('originY'),
+        particleCount: number('particleCount'), duration: number('duration'),
+        spreadAngle: number('spreadAngle'), directionAngle: number('directionAngle'),
+        initialVelocity: number('initialVelocity'), velocityVariance: number('velocityVariance'),
+        gravity: number('gravity'), drag: number('drag'), windX: number('windX'),
+        turbulence: number('turbulence'), terminalVelocity: number('terminalVelocity'),
+        shape: controls.shape.value, size: number('size'), sizeVariance: number('sizeVariance'),
+        aspectRatio: number('aspectRatio'), opacity: number('opacity'),
+        colors: controls.colors.value.split(',').map(c => c.trim()).filter(Boolean),
+        rotationSpeed: number('rotationSpeed'), flipSpeed: number('flipSpeed'),
+        flutterAmplitude: number('flutterAmplitude'), flutterFrequency: number('flutterFrequency'),
+        lifeSpan: number('lifeSpan'), fadeOut: number('fadeOut'), maxParticles: number('maxParticles'),
+        reducedMotion: bool('reducedMotion'), showOrigin: bool('showOrigin')
+      };
+    }
+
+    /* ── label updates ── */
+    function updateLabels() {
+      valEls.forEach(el => {
+        const key = el.dataset.val;
+        const raw = controls[key].value;
+        if (['originX','originY'].includes(key)) el.textContent = raw + '%';
+        else if (['spreadAngle','directionAngle'].includes(key)) el.textContent = raw + '°';
+        else el.textContent = raw;
+      });
+      modeStat.textContent = controls.emissionMode.value;
+      updateOriginMarker();
+    }
+
+    function updateOriginMarker() {
+      const s = getSettings();
+      const hide = !s.showOrigin || ['rain','edges'].includes(s.emissionMode);
+      originMarker.style.display = hide ? 'none' : 'block';
+      originMarker.style.left = `${window.innerWidth * s.originX / 100}px`;
+      originMarker.style.top  = `${window.innerHeight * s.originY / 100}px`;
+    }
+
+    /* ── token counter ── */
+    // Build a text representation of all current slider/select values for token estimation
+    function buildSettingsText() {
+      const s = getSettings();
+      return JSON.stringify(s, null, 2);
+    }
+
+    // Mode-specific settings keys
+    const MODE_KEYS = {
+      burst:  ['originX','originY','particleCount','duration','spreadAngle','directionAngle','initialVelocity','velocityVariance'],
+      cannon: ['originX','originY','particleCount','duration','directionAngle','spreadAngle','initialVelocity','velocityVariance','windX'],
+      rain:   ['particleCount','duration','gravity','drag','windX','turbulence','terminalVelocity','lifeSpan'],
+      edges:  ['particleCount','duration','initialVelocity','velocityVariance','gravity','drag','windX','turbulence']
+    };
+
+    function buildModeSettingsText(mode) {
+      const s = getSettings();
+      const keys = MODE_KEYS[mode] || Object.keys(s);
+      const modeSettings = { emissionMode: mode };
+      keys.forEach(k => { if (s[k] !== undefined) modeSettings[k] = s[k]; });
+      return JSON.stringify(modeSettings, null, 2);
+    }
+
+    // Estimate tokens using the Anthropic token-counting API endpoint
+    async function estimateTokens() {
+      const display = document.getElementById('tokenDisplay');
+      display.innerHTML = '<div class="token-loading"><span class="spin"></span>Estimating…</div>';
+
+      const settingsText = buildSettingsText();
+      const systemPrompt = `You are a confetti particle generator configuration assistant. You help users understand and fine-tune particle emitter settings including: emission modes (burst, cannon, rain, edges), particle counts, motion physics (gravity, drag, wind, turbulence), visual appearance (shape, size, color palette, opacity), rotation and flutter effects, and lifecycle settings (lifespan, fade-out, max particles). You explain what each setting does and suggest optimal configurations for different use cases.`;
+      const userMessage = `Current sidebar configuration:\n${settingsText}\n\nAnalyze these particle emitter settings.`;
+
+      try {
+        const resp = await fetch('https://api.anthropic.com/v1/messages/count_tokens', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: 'claude-sonnet-4-20250514',
+            system: systemPrompt,
+            messages: [{ role: 'user', content: userMessage }]
+          })
+        });
+
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        const total = data.input_tokens || 0;
+
+        // Rough split: system tokens ~estimated from char count, rest are user
+        const sysChars = systemPrompt.length;
+        const userChars = userMessage.length;
+        const sysTokens = Math.round(total * (sysChars / (sysChars + userChars)));
+        const userTokens = total - sysTokens;
+
+        // Context window for sonnet-4 is 200k
+        const CONTEXT_WINDOW = 200000;
+        const pct = Math.min(100, (total / CONTEXT_WINDOW) * 100);
+
+        // Estimate cost: sonnet input = $3 per 1M tokens
+        const costUSD = (total / 1_000_000) * 3;
+        const costStr = costUSD < 0.001 ? `< $0.001` : `$${costUSD.toFixed(4)}`;
+
+        display.innerHTML = `
+          <div class="token-grid">
+            <div class="token-item">
+              <div class="token-item-label">System</div>
+              <div class="token-item-value input-color">${sysTokens.toLocaleString()}</div>
+            </div>
+            <div class="token-item">
+              <div class="token-item-label">User</div>
+              <div class="token-item-value output-color">${userTokens.toLocaleString()}</div>
+            </div>
+          </div>
+          <div class="token-bar-row">
+            <div class="token-bar-label">
+              <span>Context used</span>
+              <span>${total.toLocaleString()} / 200k</span>
+            </div>
+            <div class="token-bar-track">
+              <div class="token-bar-fill" style="width:${pct.toFixed(2)}%"></div>
+            </div>
+          </div>
+          <div class="token-cost">Est. input cost: <span>${costStr}</span></div>
+        `;
+      } catch (err) {
+        display.innerHTML = `<div class="token-loading" style="color:#ef4444">⚠ Could not count tokens</div>`;
+      }
+    }
+
+    // Mode-specific token estimation — counts only the settings relevant to the active mode
+    async function estimateModeTokens() {
+      const mode = controls.emissionMode.value;
+      const modeDisplay = document.getElementById('modeTokenDisplay');
+      const modeLabel = document.getElementById('modeTokenLabel');
+      modeLabel.textContent = mode;
+      modeDisplay.innerHTML = '<div class="token-loading"><span class="spin"></span>Counting…</div>';
+
+      const modeText = buildModeSettingsText(mode);
+      const modeDescriptions = {
+        burst:  'A point-burst emitter fires particles outward from a single origin point. Key settings: origin position, particle count, spread angle, direction, initial velocity.',
+        cannon: 'A directional cannon emitter fires particles in a focused beam direction. Key settings: origin position, direction angle, spread, velocity, wind.',
+        rain:   'A top-rain emitter spawns particles across the top of the viewport and falls downward. Key settings: particle count, duration, gravity, drag, wind, turbulence, lifespan.',
+        edges:  'A side-cannons emitter fires particles inward from the left and right edges. Key settings: particle count, velocity, gravity, drag, wind, turbulence.'
+      };
+      const systemPrompt = `You are a confetti particle generator assistant specializing in the "${mode}" emission mode. ${modeDescriptions[mode] || ''} Help users optimize these specific settings.`;
+      const userMessage = `Active mode: ${mode}\nRelevant settings:\n${modeText}\n\nHow should I adjust these settings?`;
+
+      try {
+        const resp = await fetch('https://api.anthropic.com/v1/messages/count_tokens', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: 'claude-sonnet-4-20250514',
+            system: systemPrompt,
+            messages: [{ role: 'user', content: userMessage }]
+          })
+        });
+
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        const total = data.input_tokens || 0;
+
+        const sysChars = systemPrompt.length;
+        const userChars = userMessage.length;
+        const sysTokens = Math.round(total * (sysChars / (sysChars + userChars)));
+        const userTokens = total - sysTokens;
+        const relevantKeys = MODE_KEYS[mode] || [];
+
+        const costUSD = (total / 1_000_000) * 3;
+        const costStr = costUSD < 0.001 ? `< $0.001` : `$${costUSD.toFixed(5)}`;
+
+        modeDisplay.innerHTML = `
+          <div class="token-mode-grid">
+            <div class="token-mode-item">
+              <div class="token-mode-item-label">System</div>
+              <div class="token-mode-item-value">${sysTokens.toLocaleString()}</div>
+            </div>
+            <div class="token-mode-item">
+              <div class="token-mode-item-label">User</div>
+              <div class="token-mode-item-value">${userTokens.toLocaleString()}</div>
+            </div>
+            <div class="token-mode-item">
+              <div class="token-mode-item-label">Total</div>
+              <div class="token-mode-item-value">${total.toLocaleString()}</div>
+            </div>
+          </div>
+          <div class="token-mode-note">
+            Scoped to <em>${relevantKeys.length} settings</em> relevant to ${mode} mode · est. <em>${costStr}</em>
+          </div>
+        `;
+      } catch (err) {
+        modeDisplay.innerHTML = `<div class="token-loading" style="color:#ef4444">⚠ Failed</div>`;
+      }
+    }
+
+    /* ── particles ── */
+    function rand(min, max) { return min + Math.random() * (max - min); }
+    function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+    function degToRad(d) { return d * Math.PI / 180; }
+
+    function chooseShape(shape) {
+      return shape !== 'mixed' ? shape : pick(['rect','square','circle','triangle','star']);
+    }
+
+    function spawnParticle(s, override = {}) {
+      const w = window.innerWidth, h = window.innerHeight;
+      let x = w * s.originX / 100, y = h * s.originY / 100;
+      let direction = s.directionAngle, spread = s.spreadAngle;
+
+      if (s.emissionMode === 'rain') {
+        x = rand(-40, w + 40); y = rand(-80, -10); direction = 90; spread = 36;
+      } else if (s.emissionMode === 'edges') {
+        const left = Math.random() > .5;
+        x = left ? -20 : w + 20;
+        y = rand(h * .18, h * .58);
+        direction = left ? rand(300, 350) : rand(190, 240);
+        spread = 42;
+      }
+
+      x = override.x ?? x;
+      y = override.y ?? y;
+      direction = override.direction ?? direction;
+
+      const angle = degToRad(direction + rand(-spread / 2, spread / 2));
+      const velocity = s.initialVelocity * rand(1 - s.velocityVariance, 1 + s.velocityVariance);
+      const size = Math.max(1, s.size * rand(1 - s.sizeVariance, 1 + s.sizeVariance));
+      const shape = chooseShape(s.shape);
+
+      particles.push({
+        x, y,
+        vx: Math.cos(angle) * velocity,
+        vy: Math.sin(angle) * velocity,
+        size,
+        width: shape === 'square' ? size : size * s.aspectRatio,
+        height: size,
+        color: pick(s.colors),
+        opacity: s.opacity,
+        shape,
+        rotation: rand(0, Math.PI * 2),
+        rotationSpeed: rand(-s.rotationSpeed, s.rotationSpeed),
+        flip: rand(0, Math.PI * 2),
+        flipSpeed: rand(-s.flipSpeed, s.flipSpeed),
+        flutterPhase: rand(0, Math.PI * 2),
+        born: performance.now(),
+        lifeSpan: s.lifeSpan * rand(.75, 1.25)
+      });
+
+      while (particles.length > s.maxParticles) particles.shift();
+    }
+
+    function triggerConfetti() {
+      const s = getSettings();
+      clearInterval(emitterTimer);
+
+      if (s.reducedMotion) {
+        const v = s.initialVelocity; s.initialVelocity = 2.5;
+        for (let i = 0; i < Math.min(42, s.particleCount); i++) spawnParticle(s);
+        s.initialVelocity = v;
+        return;
+      }
+
+      if (s.duration <= 0) {
+        for (let i = 0; i < s.particleCount; i++) spawnParticle(s);
+      } else {
+        const started = performance.now();
+        const interval = 32;
+        const perTick = Math.max(1, Math.ceil(s.particleCount / (s.duration / interval)));
+        emitterTimer = setInterval(() => {
+          const cur = getSettings();
+          for (let i = 0; i < perTick; i++) spawnParticle(cur);
+          if (performance.now() - started > s.duration) clearInterval(emitterTimer);
+        }, interval);
+      }
+    }
+
+    function drawShape(p) {
+      const scaleY = Math.cos(p.flip);
+      ctx.beginPath();
+      if (p.shape === 'circle') {
+        ctx.ellipse(0, 0, p.size * .55, Math.max(1, p.size * .55 * Math.abs(scaleY)), 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (p.shape === 'triangle') {
+        ctx.moveTo(0, -p.height);
+        ctx.lineTo(p.width * .65, p.height * .55);
+        ctx.lineTo(-p.width * .65, p.height * .55);
+        ctx.closePath(); ctx.fill();
+      } else if (p.shape === 'star') {
+        const outer = p.size, inner = p.size * .45;
+        for (let i = 0; i < 10; i++) {
+          const r = i % 2 === 0 ? outer : inner;
+          const a = i * Math.PI / 5 - Math.PI / 2;
+          const px = Math.cos(a) * r;
+          const py = Math.sin(a) * r * Math.max(.25, Math.abs(scaleY));
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath(); ctx.fill();
+      } else {
+        ctx.fillRect(-p.width / 2, -p.height * Math.abs(scaleY) / 2, p.width, Math.max(1, p.height * Math.abs(scaleY)));
+      }
+    }
+
+    function animate(now) {
+      const dt = Math.min(32, now - lastTime) / 16.67;
+      lastTime = now;
+      const s = getSettings();
+
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        const age = now - p.born;
+        if (age > p.lifeSpan || p.y > window.innerHeight + 120 || p.x < -160 || p.x > window.innerWidth + 160) {
+          particles.splice(i, 1); continue;
+        }
+        p.vx += (s.windX + rand(-s.turbulence, s.turbulence) * .08) * dt;
+        p.vy += s.gravity * dt;
+        p.vx *= Math.max(0, 1 - s.drag * dt);
+        p.vy *= Math.max(0, 1 - s.drag * dt);
+        p.vy = Math.min(p.vy, s.terminalVelocity);
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        p.rotation += p.rotationSpeed * dt;
+        p.flip += p.flipSpeed * dt;
+        p.flutterPhase += s.flutterFrequency * dt;
+
+        const flutterX = Math.sin(p.flutterPhase) * s.flutterAmplitude;
+        let alpha = p.opacity;
+        if (s.fadeOut > 0 && p.lifeSpan - age < s.fadeOut) alpha *= Math.max(0, (p.lifeSpan - age) / s.fadeOut);
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(p.x + flutterX, p.y);
+        ctx.rotate(p.rotation);
+        ctx.fillStyle = p.color;
+        drawShape(p);
+        ctx.restore();
+      }
+
+      particleStat.textContent = particles.length;
+      requestAnimationFrame(animate);
+    }
+
+    /* ── presets ── */
+    function setValues(map) {
+      Object.entries(map).forEach(([k, v]) => {
+        if (!controls[k]) return;
+        controls[k].type === 'checkbox' ? controls[k].checked = Boolean(v) : controls[k].value = v;
+      });
+      updateLabels();
+    }
+
+    const presets = {
+      success:     { emissionMode:'burst',  originX:50, originY:56, particleCount:90,  duration:0,    spreadAngle:95,  directionAngle:270, initialVelocity:13, gravity:.26, drag:.015, windX:.03,  turbulence:.35, size:8,  aspectRatio:1.6, lifeSpan:3000, fadeOut:900  },
+      achievement: { emissionMode:'burst',  originX:50, originY:50, particleCount:260, duration:500,  spreadAngle:360, directionAngle:270, initialVelocity:18, gravity:.22, drag:.01,  windX:.05,  turbulence:.65, size:10, aspectRatio:1.8, lifeSpan:4800, fadeOut:1200 },
+      rain:        { emissionMode:'rain',   particleCount:480, duration:3600, spreadAngle:36, directionAngle:90, initialVelocity:5, gravity:.11, drag:.006, windX:.08, turbulence:.9,  size:9,  aspectRatio:2.6, lifeSpan:7600, fadeOut:1700 },
+      subtle:      { emissionMode:'burst',  originX:50, originY:58, particleCount:34,  duration:0,    spreadAngle:75,  directionAngle:270, initialVelocity:7,  gravity:.18, drag:.02,  windX:0,    turbulence:.18, size:6,  opacity:.72, lifeSpan:2000, fadeOut:900  }
+    };
+
+    /* ── export ── */
+    const MODE_DESCRIPTIONS = {
+      burst:  'Point burst — fires particles outward from a single origin point.',
+      cannon: 'Directional cannon — fires a focused stream in a set direction.',
+      rain:   'Top rain — spawns particles across the top edge, falling downward.',
+      edges:  'Side cannons — fires particles inward from the left and right edges.'
+    };
+
+    const PARAM_DOCS = {
+      emissionMode:      'Emission mode: burst | cannon | rain | edges',
+      originX:           'Horizontal origin (0–100% of viewport width)',
+      originY:           'Vertical origin (0–100% of viewport height)',
+      particleCount:     'Number of particles per trigger (1–700)',
+      duration:          'Emission duration in ms; 0 = instant burst',
+      spreadAngle:       'Cone spread angle in degrees (5–360)',
+      directionAngle:    'Direction of emission in degrees (0–360, 270 = up)',
+      initialVelocity:   'Starting speed of each particle (1–40)',
+      velocityVariance:  'Random spread around initial velocity (0–1)',
+      gravity:           'Downward acceleration per frame (0–1.2)',
+      drag:              'Air resistance coefficient (0–0.08)',
+      windX:             'Horizontal wind force, negative = left (−1–1)',
+      turbulence:        'Random per-frame force magnitude (0–2)',
+      terminalVelocity:  'Maximum downward speed cap (2–32)',
+      shape:             'Particle shape: mixed | rect | square | circle | triangle | star',
+      size:              'Base particle size in px (3–28)',
+      sizeVariance:      'Random size deviation (0–1)',
+      aspectRatio:       'Width-to-height ratio for rect particles (0.3–5)',
+      opacity:           'Base particle opacity (0.1–1)',
+      colors:            'Array of hex color strings for the palette',
+      rotationSpeed:     'Spin speed in radians per frame (0–0.6)',
+      flipSpeed:         'Tumble/flip speed in radians per frame (0–0.8)',
+      flutterAmplitude:  'Side-to-side flutter distance in px (0–20)',
+      flutterFrequency:  'Flutter oscillation rate (0–0.5)',
+      lifeSpan:          'Particle lifetime in ms (500–9000)',
+      fadeOut:           'Fade-out window at end of life in ms (0–3000)',
+      maxParticles:      'Hard cap on simultaneous particles (50–1500)',
+      reducedMotion:     'Accessibility: reduce particle count & velocity',
+      showOrigin:        'Show the origin crosshair marker on screen'
+    };
+
+    function syntaxHighlight(json) {
+      return json
+        .replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+\.?\d*([eE][+\-]?\d+)?)/g, (match) => {
+          if (/^"/.test(match)) {
+            if (/:$/.test(match)) return `<span class="json-key">${match}</span>`;
+            return `<span class="json-str">${match}</span>`;
+          }
+          if (/true|false/.test(match)) return `<span class="json-bool">${match}</span>`;
+          if (/null/.test(match)) return `<span class="json-null">${match}</span>`;
+          return `<span class="json-num">${match}</span>`;
+        })
+        .replace(/[{}\[\],]/g, m => `<span class="json-punct">${m}</span>`);
+    }
+
+    function buildModeConfig() {
+      const s = getSettings();
+      const mode = s.emissionMode;
+      const modeKeys = MODE_KEYS[mode] || Object.keys(s).filter(k => !['showOrigin','reducedMotion'].includes(k));
+      const universalKeys = ['shape','size','sizeVariance','aspectRatio','opacity','colors','rotationSpeed','flipSpeed','flutterAmplitude','flutterFrequency','lifeSpan','fadeOut','maxParticles','reducedMotion'];
+      const allKeys = [...new Set([...modeKeys, ...universalKeys])];
+      const config = { emissionMode: mode };
+      allKeys.forEach(k => { if (s[k] !== undefined) config[k] = s[k]; });
+      return config;
+    }
+
+    function exportModeSettings() {
+      const config = buildModeConfig();
+      const mode = config.emissionMode;
+      const json = JSON.stringify(config, null, 2);
+
+      document.getElementById('modalModeLabel').textContent = mode;
+      document.getElementById('modalModeDesc').textContent = MODE_DESCRIPTIONS[mode] || '';
+      document.getElementById('modalCode').innerHTML = syntaxHighlight(json);
+      document.getElementById('exportModal').classList.add('open');
+    }
+
+    // Modal actions
+    document.getElementById('modalClose').addEventListener('click', () => {
+      document.getElementById('exportModal').classList.remove('open');
+    });
+
+    document.getElementById('exportModal').addEventListener('click', (e) => {
+      if (e.target === document.getElementById('exportModal'))
+        document.getElementById('exportModal').classList.remove('open');
+    });
+
+    document.getElementById('modalCopy').addEventListener('click', () => {
+      const config = buildModeConfig();
+      navigator.clipboard.writeText(JSON.stringify(config, null, 2)).then(() => {
+        const t = document.getElementById('copyToast');
+        t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), 2000);
+      });
+    });
+
+    document.getElementById('modalDownload').addEventListener('click', () => {
+      const config = buildModeConfig();
+      const mode = config.emissionMode;
+      const ts = new Date().toISOString().replace('T', ' ').slice(0, 19);
+      const content = `// Confetti Particle Generator — ${mode.toUpperCase()} mode export\n// Generated: ${ts}\n// ${MODE_DESCRIPTIONS[mode] || ''}\n\n${JSON.stringify(config, null, 2)}`;
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `confetti_${mode}_config.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    /* ── save preset ── */
+    function openSavePresetModal() {
+      const input = document.getElementById('presetNameInput');
+      const error = document.getElementById('savePresetError');
+      input.value = '';
+      error.textContent = '';
+      input.classList.remove('error');
+      renderSavePresetPreview();
+      document.getElementById('savePresetModal').classList.add('open');
+      setTimeout(() => input.focus(), 80);
+    }
+
+    function closeSavePresetModal() {
+      document.getElementById('savePresetModal').classList.remove('open');
+    }
+
+    function renderSavePresetPreview() {
+      const s = getSettings();
+      const chips = [
+        `mode: ${s.emissionMode}`, `count: ${s.particleCount}`,
+        `velocity: ${s.initialVelocity}`, `gravity: ${s.gravity}`,
+        `spread: ${s.spreadAngle}°`, `shape: ${s.shape}`,
+        `size: ${s.size}px`, `lifespan: ${s.lifeSpan}ms`
+      ];
+      document.getElementById('savePresetPreview').innerHTML = `
+        <div class="save-preset-preview-title">Current settings snapshot</div>
+        <div class="save-preset-chips">${chips.map(c => `<span class="save-preset-chip">${c}</span>`).join('')}</div>
+      `;
+    }
+
+    function addUserPreset(name) {
+      const s = getSettings();
+      const key = 'userPreset_' + Date.now();
+      presets[key] = { ...s };
+
+      const btn = document.createElement('button');
+      btn.className = 'preset user-preset';
+      btn.dataset.preset = key;
+      btn.innerHTML = `✦ ${name}<span class="preset-delete" title="Remove">✕</span>`;
+
+      btn.querySelector('.preset-delete').addEventListener('click', (e) => {
+        e.stopPropagation();
+        delete presets[key];
+        btn.remove();
+      });
+
+      btn.addEventListener('click', () => {
+        setValues(presets[key]);
+        triggerConfetti();
+      });
+
+      document.getElementById('presetRow').appendChild(btn);
+    }
+
+    document.getElementById('savePresetBtn').addEventListener('click', openSavePresetModal);
+    document.getElementById('savePresetModalClose').addEventListener('click', closeSavePresetModal);
+    document.getElementById('savePresetCancel').addEventListener('click', closeSavePresetModal);
+
+    document.getElementById('savePresetModal').addEventListener('click', (e) => {
+      if (e.target === document.getElementById('savePresetModal')) closeSavePresetModal();
+    });
+
+    document.getElementById('presetNameInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('savePresetConfirm').click();
+      if (e.key === 'Escape') closeSavePresetModal();
+    });
+
+    document.getElementById('savePresetConfirm').addEventListener('click', () => {
+      const input = document.getElementById('presetNameInput');
+      const error = document.getElementById('savePresetError');
+      const name = input.value.trim();
+
+      if (!name) {
+        error.textContent = 'Please enter a name.';
+        input.classList.add('error');
+        input.focus();
+        return;
+      }
+
+      addUserPreset(name);
+      closeSavePresetModal();
+
+      const t = document.getElementById('copyToast');
+      t.textContent = `Preset "${name}" saved`;
+      t.style.borderColor = 'rgba(124,58,237,.4)';
+      t.style.color = '#c4b5fd';
+      t.classList.add('show');
+      setTimeout(() => { t.classList.remove('show'); t.removeAttribute('style'); }, 2200);
+    });
+
+    function updateExportBadge() {
+      document.getElementById('exportModeBadge').textContent = controls.emissionMode.value;
+    }
+    document.getElementById('triggerBtn').addEventListener('click', triggerConfetti);
+    document.getElementById('clearBtn').addEventListener('click', () => particles.length = 0);
+    document.getElementById('exportBtn').addEventListener('click', exportModeSettings);
+
+    const drawer = document.getElementById('settingsDrawer');
+    document.getElementById('drawerToggle').addEventListener('click', () => {
+      drawer.classList.toggle('closed');
+      document.getElementById('drawerToggle').setAttribute('aria-expanded', !drawer.classList.contains('closed'));
+    });
+    document.getElementById('closeDrawer').addEventListener('click', () => {
+      drawer.classList.add('closed');
+      document.getElementById('drawerToggle').setAttribute('aria-expanded', 'false');
+    });
+
+    document.querySelectorAll('.preset:not(.user-preset)').forEach(btn => {
+      btn.addEventListener('click', () => { setValues(presets[btn.dataset.preset]); triggerConfetti(); });
+    });
+
+    Object.values(controls).forEach(c => {
+      c.addEventListener('input', updateLabels);
+      c.addEventListener('change', updateLabels);
+    });
+
+    controls.emissionMode.addEventListener('change', updateExportBadge);
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+    updateLabels();
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
